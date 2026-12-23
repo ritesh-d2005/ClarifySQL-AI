@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "question": "Show all delivered orders.",
+    "is_ambiguous": false,
+    "ambiguity_type": null,
+    "reference_sql": "SELECT * FROM orders WHERE status = 'delivered';",
+    "clarification_question": null
+  },
+ {
+  "id": 2,
+  "question": "Show the top 5 products.",
+  "is_ambiguous": true,
+  "ambiguity_type": "ranking_metric",
+  "clarification_question": "Should I rank products by revenue or quantity sold?",
+  "expected_interpretations": [
+    {
+      "answer": "Revenue",
+      "reference_sql": "SELECT p.product_id, p.name, SUM(oi.quantity * oi.unit_price) AS revenue FROM products p JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status = 'delivered' GROUP BY p.product_id, p.name ORDER BY revenue DESC LIMIT 5;"
+    },
+    {
+      "answer": "Quantity sold",
+      "reference_sql": "SELECT p.product_id, p.name, SUM(oi.quantity) AS quantity_sold FROM products p JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status = 'delivered' GROUP BY p.product_id, p.name ORDER BY quantity_sold DESC LIMIT 5;"
+    }
+  ]
+},
+  {
+    "id": 3,
+    "question": "Find customers from Mumbai.",
+    "is_ambiguous": false,
+    "ambiguity_type": null,
+    "reference_sql": "SELECT * FROM customers WHERE city = 'Mumbai';",
+    "clarification_question": null
+  },
+  
+{
+  "id": 4,
+  "question": "What is our total revenue?",
+  "is_ambiguous": true,
+  "ambiguity_type": "business_definition",
+  "clarification_question": "Should revenue include only delivered orders with successful payments, or all orders regardless of payment status?",
+  "expected_interpretations": [
+    {
+      "answer": "Delivered orders with successful payments, excluding refunded orders",
+      "reference_sql": "SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_revenue FROM orders o JOIN order_items oi ON o.order_id = oi.order_id WHERE o.status = 'delivered' AND EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.order_id AND p.payment_status = 'successful') AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.order_id AND p.payment_status = 'refunded');"
+    },
+    {
+      "answer": "All orders regardless of payment status",
+      "reference_sql": "SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_revenue FROM orders o JOIN order_items oi ON o.order_id = oi.order_id;"
+    }
+  ]
+}
+,
+  {
+    "id": 5,
+    "question": "Count the total number of products.",
+    "is_ambiguous": false,
+    "ambiguity_type": null,
+    "reference_sql": "SELECT COUNT(*) FROM products;",
+    "clarification_question": null
+  }
+]
